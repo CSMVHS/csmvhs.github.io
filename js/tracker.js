@@ -54,6 +54,7 @@
             this.overrideOverlay = document.getElementById("override-overlay");
             this.overrideText = document.getElementById("override-text");
             this.creditsEl = document.querySelector('.credits');
+            this.adminCreditTrigger = document.getElementById("admin-credit-trigger");
 
             // First Time User Prompt Elements
             this.identifyModal = document.getElementById("user-identify-modal");
@@ -123,6 +124,7 @@
             this._setupResizeHandlers();
             this._syncBodyPerfClasses();
             this.updateDeviceIdDisplay();
+            this._setupAdminTrigger();
             this.setupVisibilityHandler();
             this.setupFirstTimeIdentifyPrompt();
             this.setupEscKeyHandler();
@@ -420,6 +422,24 @@
                     this.deviceIdDisplay.classList.remove('device-id-copied');
                     if (creditItem) creditItem.classList.remove('device-id-copied');
                 }, 500);
+            });
+        }
+
+        _setupAdminTrigger() {
+            if (!this.adminCreditTrigger) return;
+            let clickCount = 0;
+            let resetTimer = null;
+            this.adminCreditTrigger.addEventListener('click', () => {
+                clickCount += 1;
+                clearTimeout(resetTimer);
+                if (clickCount >= 5) {
+                    clickCount = 0;
+                    window.location.href = 'admin/index.html';
+                    return;
+                }
+                resetTimer = setTimeout(() => {
+                    clickCount = 0;
+                }, 2000);
             });
         }
 
