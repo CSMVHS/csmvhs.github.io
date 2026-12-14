@@ -268,11 +268,41 @@ function setupGlobalControlsToggle() {
     });
 }
 
+const RESERVED_DEVICE_IDS = new Set(['__config__']);
+
+function setupAdminViewSwitcher() {
+    const displaysBtn = document.getElementById('nav-displays-btn');
+    const schedulesBtn = document.getElementById('nav-schedules-btn');
+    const displaysView = document.getElementById('displays-view');
+    const schedulesView = document.getElementById('schedules-view');
+    if (!displaysBtn || !schedulesBtn || !displaysView || !schedulesView) return;
+
+    const switchTo = (view) => {
+        const isSchedules = view === 'schedules';
+        displaysView.style.display = isSchedules ? 'none' : '';
+        schedulesView.style.display = isSchedules ? '' : 'none';
+        displaysBtn.classList.toggle('active', !isSchedules);
+        displaysBtn.setAttribute('aria-pressed', String(!isSchedules));
+        schedulesBtn.classList.toggle('active', isSchedules);
+        schedulesBtn.setAttribute('aria-pressed', String(isSchedules));
+        if (isSchedules && typeof window.refreshScheduleAdminView === 'function') {
+            window.refreshScheduleAdminView();
+        }
+    };
+
+    displaysBtn.addEventListener('click', () => switchTo('displays'));
+    schedulesBtn.addEventListener('click', () => switchTo('schedules'));
+}
+
 function initDashboard() {
     if (loginContainer) loginContainer.style.display = 'none';
     if (adminDashboard) adminDashboard.style.display = 'flex';
 
     setupGlobalControlsToggle();
+    setupAdminViewSwitcher();
+    if (typeof window.initScheduleAdmin === 'function') {
+        window.initScheduleAdmin(db);
+    }
 
     // Render static dashboard icons once and initialize custom selects/color pickers
     if (window.lucide) {
@@ -727,7 +757,13 @@ function initDashboard() {
     // Hydrate once quickly, then listen incrementally with child_added / child_changed / child_removed
     const devicesRef = db.ref('devices');
     devicesRef.once('value', (snap) => {
-        devicesData = snap.val() || {};
+        const raw = snap.val() || {};
+        devicesData = {};
+        Object.keys(raw).forEach((k) => {
+            if (!RESERVED_DEVICE_IDS.has(k)) {
+                devicesData[k] = raw[k];
+            }
+        });
         window.devicesData = devicesData;
         isHydrating = false;
 
@@ -761,6 +797,7 @@ function initDashboard() {
 
             devicesRef.on('child_added', (childSnap) => {
                 const id = childSnap.key;
+                if (RESERVED_DEVICE_IDS.has(id)) return;
                 if (Object.prototype.hasOwnProperty.call(devicesData, id)) {
                     return;
                 }
@@ -768,11 +805,15 @@ function initDashboard() {
             });
 
             devicesRef.on('child_changed', (childSnap) => {
-                handleDeviceChanged(childSnap.key, childSnap.val());
+                const id = childSnap.key;
+                if (RESERVED_DEVICE_IDS.has(id)) return;
+                handleDeviceChanged(id, childSnap.val());
             });
 
             devicesRef.on('child_removed', (childSnap) => {
-                handleDeviceRemoved(childSnap.key);
+                const id = childSnap.key;
+                if (RESERVED_DEVICE_IDS.has(id)) return;
+                handleDeviceRemoved(id);
             });
         }
     }, (err) => {

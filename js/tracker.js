@@ -11,6 +11,14 @@
             document.title = "Schedule Tracker";
             this.schedules = [];
             this.lastDay = -1;
+            this.lastDateKey = "";
+            this.scheduleConfig = null;
+            this.resolvedSchedule = null;
+            this.autoRefreshConfig = (global.MVHSSchedule && global.MVHSSchedule.normalizeAutoRefreshConfig)
+                ? global.MVHSSchedule.normalizeAutoRefreshConfig(null)
+                : { enabled: true, times: ['07:15', '15:15'] };
+            this._autoRefreshStaggerMs = Math.floor(Math.random() * 30000);
+            this._hardRefreshInProgress = false;
             this.timeOffset = 0;
             this.serverOffset = 0;
             this.currentPeriodName = "";
@@ -449,6 +457,81 @@
             return MVHS.Schedules.getDefaultSchedules(day);
         }
 
+        setScheduleConfig(rawConfig) {
+            this.scheduleConfig = rawConfig || null;
+            this.loadSchedules();
+            this.updateSchedule(true);
+        }
+
+        setAutoRefreshConfig(rawConfig) {
+            if (global.MVHSSchedule && global.MVHSSchedule.normalizeAutoRefreshConfig) {
+                this.autoRefreshConfig = global.MVHSSchedule.normalizeAutoRefreshConfig(rawConfig);
+            } else if (rawConfig && typeof rawConfig === 'object') {
+                this.autoRefreshConfig = {
+                    enabled: rawConfig.enabled !== false,
+                    times: Array.isArray(rawConfig.times) ? rawConfig.times : ['07:15', '15:15']
+                };
+            }
+            this.checkAutoHardRefresh();
+        }
+
+        getWallNow() {
+            return new Date(Date.now() + (this.serverOffset || 0));
+        }
+
+        checkAutoHardRefresh() {
+            if (this._hardRefreshInProgress) return;
+            if (!this.autoRefreshConfig || this.autoRefreshConfig.enabled === false) return;
+            const times = Array.isArray(this.autoRefreshConfig.times) ? this.autoRefreshConfig.times : [];
+            if (times.length === 0) return;
+
+            const wallNow = this.getWallNow();
+            const hh = String(wallNow.getHours()).padStart(2, '0');
+            const mm = String(wallNow.getMinutes()).padStart(2, '0');
+            const currentHHMM = `${hh}:${mm}`;
+            if (!times.includes(currentHHMM)) return;
+
+            const dateKey = `${wallNow.getFullYear()}-${String(wallNow.getMonth() + 1).padStart(2, '0')}-${String(wallNow.getDate()).padStart(2, '0')}`;
+            const slotKey = `${dateKey}_${currentHHMM}`;
+            try {
+                if (localStorage.getItem('mvhs_last_auto_refresh_slot') === slotKey) return;
+                localStorage.setItem('mvhs_last_auto_refresh_slot', slotKey);
+            } catch (e) {
+                // Ignore storage errors
+            }
+
+            this._hardRefreshInProgress = true;
+            setTimeout(() => {
+                this.performHardRefresh();
+            }, this._autoRefreshStaggerMs);
+        }
+
+        async performHardRefresh() {
+            try {
+                if ('caches' in window && typeof caches.keys === 'function') {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map((k) => caches.delete(k)));
+                }
+            } catch (e) {
+                // Ignore CacheStorage errors
+            }
+
+            try {
+                await Promise.allSettled([
+                    fetch(window.location.pathname, { cache: 'reload' }),
+                    fetch('js/schedule.js', { cache: 'reload' }),
+                    fetch('js/tracker.js', { cache: 'reload' }),
+                    fetch('css/bar.css', { cache: 'reload' })
+                ]);
+            } catch (e) {
+                // Ignore fetch errors
+            }
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('v', String(Date.now()));
+            window.location.replace(url.toString());
+        }
+
         parseTime(timeStr, baseDate) {
             return MVHS.Schedules.parseTime(timeStr, baseDate);
         }
@@ -459,7 +542,16 @@
 
         loadSchedules() {
             const now = this.getExactNow();
-            this.schedules = this.getDefaultSchedules(now.getDay());
+            if (global.MVHSSchedule && typeof global.MVHSSchedule.resolveScheduleForDate === 'function') {
+                const resolved = global.MVHSSchedule.resolveScheduleForDate(now, this.scheduleConfig);
+                this.resolvedSchedule = resolved;
+                this.schedules = resolved.noSchool ? [[], []] : resolved.tracks;
+                if (this.endMessage) {
+                    this.endMessage.textContent = resolved.endMessage || 'Have a great day!';
+                }
+            } else {
+                this.schedules = this.getDefaultSchedules(now.getDay());
+            }
         }
 
         getCurrentPeriodName() {
@@ -569,10 +661,13 @@
             }
 
             const dayOfWeek = now.getDay();
-            if (dayOfWeek !== this.lastDay) {
+            const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+            if (dayOfWeek !== this.lastDay || dateKey !== this.lastDateKey) {
                 this.lastDay = dayOfWeek;
+                this.lastDateKey = dateKey;
                 this.loadSchedules();
             }
+            this.checkAutoHardRefresh();
 
             // 1. Date with Day of Week (e.g. Mon Sep 14) - avoids Intl/toLocaleDateString overhead
             if (this.dateDisplay) {

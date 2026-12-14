@@ -234,6 +234,38 @@
                 this.handleNameResetTimestamp(snap.val());
             });
 
+            // Track global scheduleConfig (dual-path: global/ + devices/__config__/)
+            let latestSchedTs = -1;
+            const handleSchedSnap = (snap) => {
+                const val = snap.val();
+                if (!val || typeof val !== 'object') return;
+                const ts = typeof val.updatedAt === 'number' ? val.updatedAt : 0;
+                if (ts >= latestSchedTs) {
+                    latestSchedTs = ts;
+                    if (typeof this.tracker.setScheduleConfig === 'function') {
+                        this.tracker.setScheduleConfig(val);
+                    }
+                }
+            };
+            this.db.ref("global/scheduleConfig").on("value", handleSchedSnap);
+            this.db.ref("devices/__config__/scheduleConfig").on("value", handleSchedSnap);
+
+            // Track global autoRefreshConfig (dual-path: global/ + devices/__config__/)
+            let latestRefreshTs = -1;
+            const handleRefreshSnap = (snap) => {
+                const val = snap.val();
+                if (!val || typeof val !== 'object') return;
+                const ts = typeof val.updatedAt === 'number' ? val.updatedAt : 0;
+                if (ts >= latestRefreshTs) {
+                    latestRefreshTs = ts;
+                    if (typeof this.tracker.setAutoRefreshConfig === 'function') {
+                        this.tracker.setAutoRefreshConfig(val);
+                    }
+                }
+            };
+            this.db.ref("global/autoRefreshConfig").on("value", handleRefreshSnap);
+            this.db.ref("devices/__config__/autoRefreshConfig").on("value", handleRefreshSnap);
+
             // Handle connections/disconnections
             const connectedRef = this.db.ref(".info/connected");
             connectedRef.on("value", (snap) => {
@@ -423,7 +455,11 @@
                 const lastHardReload = localStorage.getItem('mvhs_last_hard_reload_ts');
                 if (!lastHardReload || parseInt(lastHardReload, 10) < command.ts) {
                     localStorage.setItem('mvhs_last_hard_reload_ts', command.ts);
-                    window.location.href = window.location.pathname + '?v=' + Date.now();
+                    if (typeof this.tracker.performHardRefresh === 'function') {
+                        this.tracker.performHardRefresh();
+                    } else {
+                        window.location.href = window.location.pathname + '?v=' + Date.now();
+                    }
                 }
             } else if (command.type === 'RESET_NAME') {
                 this.handleNameResetTimestamp(command.ts);

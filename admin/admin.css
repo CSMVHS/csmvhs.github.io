@@ -1631,3 +1631,538 @@ body .inspector-body .custom-picker-popover {
         }
     }
 }
+
+
+/* =====================================================
+   Admin View Switcher & Schedules Page (Modern Web Guidance)
+   ===================================================== */
+:root {
+    color-scheme: dark;
+}
+
+.admin-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+.view-switch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #b8c2d4;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.view-switch-btn:hover {
+    color: #f1f5f9;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.view-switch-btn.active {
+    background: rgba(96, 165, 250, 0.18);
+    border-color: rgba(96, 165, 250, 0.45);
+    color: #ffffff;
+}
+
+.admin-view-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 32px;
+}
+
+.schedules-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 4px 2px 24px;
+}
+
+.schedules-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+}
+
+.schedules-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.schedules-topbar-left h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.schedules-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sched-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sched-status-badge.synced {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.sched-status-badge.dirty {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.schedules-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.schedules-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sched-card,
+.sched-editor-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+}
+
+.sched-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sched-card-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.sched-card-sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: #a8b3c7;
+    line-height: 1.45;
+}
+
+/* Prevent weird checkbox wrapping */
+.sched-inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.sched-inline-check span {
+    white-space: nowrap;
+}
+
+/* Calendar */
+.sched-month-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sched-month-label {
+    min-width: 140px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.sched-calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+}
+
+.sched-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.sched-cal-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 54px;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.02);
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sched-cal-cell:hover {
+    border-color: rgba(96, 165, 250, 0.5);
+    background: rgba(96, 165, 250, 0.08);
+}
+
+.sched-cal-cell.selected {
+    border-color: #60a5fa;
+    background: rgba(96, 165, 250, 0.18);
+}
+
+.sched-cal-cell.today {
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.65);
+}
+
+.sched-cal-cell.outside {
+    opacity: 0.42;
+}
+
+.sched-cal-day {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f1f5f9;
+}
+
+.sched-cal-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Custom Date Range Selector */
+.sched-date-range-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+.sched-range-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.sched-range-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sched-day-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+.sched-inspector-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sched-inspector-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.sched-inspector-controls .field-group {
+    flex: 1 1 auto;
+}
+
+.sched-source-pill {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+
+/* Weekly Defaults */
+.sched-weekly-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+/* Auto Hard Refresh */
+.autorefresh-times-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.autorefresh-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f1f5f9;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.autorefresh-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Preset Editor */
+.sched-editor-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sched-preset-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sched-preset-tab {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sched-preset-tab.active {
+    background: rgba(96, 165, 250, 0.2);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #ffffff;
+}
+
+.sched-preset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.sched-meta-row {
+    display: grid;
+    grid-template-columns: minmax(160px, 1.2fr) minmax(90px, 0.6fr) auto minmax(180px, 1.4fr);
+    gap: 12px;
+    align-items: end;
+}
+
+.sched-noschool-cell {
+    display: flex;
+    align-items: center;
+    height: 38px;
+}
+
+.sched-tracks-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.track-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+.track-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.track-header h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.track-sub {
+    font-weight: 500;
+    color: #94a3b8;
+    font-size: 12.5px;
+}
+
+.track-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.track-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.period-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.5fr) 115px 115px auto;
+    gap: 8px;
+    align-items: center;
+}
+
+/* High-contrast icons inside all buttons */
+button svg,
+.btn-ghost svg,
+.btn-primary svg,
+.btn-danger svg,
+.btn-warning svg {
+    color: inherit;
+    stroke: currentColor;
+    flex-shrink: 0;
+}
+
+/* JSON Modal */
+.sched-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(4px);
+}
+
+.sched-modal-card {
+    width: min(760px, 100%);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+}
+
+.sched-modal-header,
+.sched-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.sched-json-textarea {
+    width: 100%;
+    min-height: 320px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.9);
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    resize: vertical;
+}
+
+@media (max-width: 980px) {
+    .schedules-grid {
+        grid-template-columns: 1fr;
+    }
+    .sched-meta-row {
+        grid-template-columns: 1fr 1fr;
+    }
+    .sched-range-inputs {
+        grid-template-columns: 1fr;
+    }
+    .period-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
