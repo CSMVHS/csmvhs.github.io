@@ -280,7 +280,10 @@ function setupAdminViewSwitcher() {
     const switchTo = (view) => {
         const isSchedules = view === 'schedules';
         displaysView.style.display = isSchedules ? 'none' : '';
-        schedulesView.style.display = isSchedules ? '' : 'none';
+        schedulesView.style.display = isSchedules ? 'flex' : 'none';
+        if (adminDashboard) {
+            adminDashboard.classList.toggle('schedules-active', isSchedules);
+        }
         displaysBtn.classList.toggle('active', !isSchedules);
         displaysBtn.setAttribute('aria-pressed', String(!isSchedules));
         schedulesBtn.classList.toggle('active', isSchedules);
@@ -297,6 +300,8 @@ function setupAdminViewSwitcher() {
 function initDashboard() {
     if (loginContainer) loginContainer.style.display = 'none';
     if (adminDashboard) adminDashboard.style.display = 'flex';
+
+    const db = firebase.database();
 
     setupGlobalControlsToggle();
     setupAdminViewSwitcher();
@@ -316,8 +321,6 @@ function initDashboard() {
     isHydrating = true;
     updateSummaryStats();
     renderSkeletonRows(7);
-
-    const db = firebase.database();
 
     // Global Mode Toggle Logic
     const globalBgMode = document.getElementById('global-bg-mode');

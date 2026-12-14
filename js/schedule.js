@@ -255,12 +255,29 @@
         };
     }
 
+    const LEGACY_PRESET_NAME_MAP = {
+        'Odd Day': '1-4 Day',
+        'Even Day': '5-7 Day',
+        'Even Day (+ ET)': '5-7 Day (+ ET)',
+        'Late Start (Even)': 'Late Start (5-7)',
+        'Odd': '1-4',
+        'Even': '5-7'
+    };
+
+    const LEGACY_SHORT_NAME_MAP = {
+        'Odd': '1-4',
+        'Even': '5-7',
+        'Late Even': 'Late 5-7'
+    };
+
     function normalizePreset(id, raw) {
         const safe = raw && typeof raw === 'object' ? raw : {};
-        const name = typeof safe.name === 'string' && safe.name.trim() ? safe.name.trim() : id;
-        const shortName = typeof safe.shortName === 'string' && safe.shortName.trim()
+        const rawName = typeof safe.name === 'string' && safe.name.trim() ? safe.name.trim() : id;
+        const name = LEGACY_PRESET_NAME_MAP[rawName] || rawName;
+        const rawShort = typeof safe.shortName === 'string' && safe.shortName.trim()
             ? safe.shortName.trim().slice(0, 12)
             : name.slice(0, 8);
+        const shortName = LEGACY_SHORT_NAME_MAP[rawShort] || rawShort;
         const color = typeof safe.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(safe.color.trim())
             ? safe.color.trim()
             : '#10b981';
@@ -328,7 +345,10 @@
         };
     }
 
-    function resolveScheduleForDate(config, date) {
+    function resolveScheduleForDate(arg1, arg2) {
+        const swapped = Object.prototype.toString.call(arg1) === '[object Date]' || typeof arg1 === 'string';
+        const config = swapped ? arg2 : arg1;
+        const date = swapped ? arg1 : arg2;
         const safeConfig = normalizeScheduleConfig(config);
         const dateKey = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
             ? date

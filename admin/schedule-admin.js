@@ -54,7 +54,7 @@
             calMonth: now.getMonth(),
             rangeStart: root.MVHSSchedule.formatDateKey(now),
             rangeEnd: root.MVHSSchedule.formatDateKey(now),
-            activePresetId: '1-4-day',
+            activePresetId: 'odd-day',
             editingCustomDateKey: null
         };
 
@@ -73,6 +73,9 @@
         const calSelectionLabel = document.getElementById('cal-selection-label');
         const calRangeStartInput = document.getElementById('cal-range-start');
         const calRangeEndInput = document.getElementById('cal-range-end');
+        const calRangeStartBtn = document.getElementById('cal-range-start-btn');
+        const calRangeEndBtn = document.getElementById('cal-range-end-btn');
+        const discardBtn = document.getElementById('sched-discard-btn');
         const calAssignSelect = document.getElementById('cal-assign-preset-select');
         const calEditCustomBtn = document.getElementById('cal-edit-custom-btn');
         const weeklyDefaultsGrid = document.getElementById('weekly-defaults-grid');
@@ -106,6 +109,9 @@
                 syncBadge.textContent = isDirty ? 'Unsaved changes' : 'Synced';
                 syncBadge.classList.toggle('dirty', isDirty);
                 syncBadge.classList.toggle('synced', !isDirty);
+            }
+            if (discardBtn) {
+                discardBtn.disabled = !isDirty;
             }
         }
 
@@ -212,10 +218,208 @@
             renderCalendarSelectionPanel();
         }
 
+        function formatDateDisplay(dateKey) {
+            if (!dateKey || typeof dateKey !== 'string') return '--/--/----';
+            const parts = dateKey.split('-');
+            if (parts.length !== 3) return dateKey;
+            return `${parts[1]}/${parts[2]}/${parts[0]}`;
+        }
+
+        let activeDatePopover = null;
+
+        function closeDatePopover() {
+            if (!activeDatePopover) return;
+            if (activeDatePopover.trigger) {
+                activeDatePopover.trigger.setAttribute('aria-expanded', 'false');
+            }
+            if (activeDatePopover.el && activeDatePopover.el.parentNode) {
+                activeDatePopover.el.parentNode.removeChild(activeDatePopover.el);
+            }
+            if (activeDatePopover.cleanup) {
+                activeDatePopover.cleanup();
+            }
+            activeDatePopover = null;
+        }
+
+        function openDatePopover(triggerBtn, currentDateKey, onSelect) {
+            if (!triggerBtn) return;
+            if (activeDatePopover && activeDatePopover.trigger === triggerBtn) {
+                closeDatePopover();
+                return;
+            }
+            closeDatePopover();
+
+            const baseDate = currentDateKey && /^\d{4}-\d{2}-\d{2}$/.test(currentDateKey)
+                ? new Date(`${currentDateKey}T12:00:00`)
+                : new Date();
+            let viewYear = baseDate.getFullYear();
+            let viewMonth = baseDate.getMonth();
+            const todayKey = root.MVHSSchedule.formatDateKey(new Date());
+
+            const popover = document.createElement('div');
+            popover.className = 'custom-date-popover';
+            popover.setAttribute('role', 'dialog');
+            popover.setAttribute('aria-label', 'Choose date');
+
+            const header = document.createElement('div');
+            header.className = 'cdp-header';
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
+            prevBtn.className = 'cdp-nav-btn';
+            prevBtn.setAttribute('aria-label', 'Previous month');
+            prevBtn.innerHTML = '&lsaquo;';
+
+            const titleEl = document.createElement('span');
+            titleEl.className = 'cdp-title';
+
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.className = 'cdp-nav-btn';
+            nextBtn.setAttribute('aria-label', 'Next month');
+            nextBtn.innerHTML = '&rsaquo;';
+
+            header.appendChild(prevBtn);
+            header.appendChild(titleEl);
+            header.appendChild(nextBtn);
+
+            const weekdaysRow = document.createElement('div');
+            weekdaysRow.className = 'cdp-weekdays';
+            ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].forEach(w => {
+                const s = document.createElement('span');
+                s.textContent = w;
+                weekdaysRow.appendChild(s);
+            });
+
+            const grid = document.createElement('div');
+            grid.className = 'cdp-grid';
+
+            const footer = document.createElement('div');
+            footer.className = 'cdp-footer';
+            const todayBtn = document.createElement('button');
+            todayBtn.type = 'button';
+            todayBtn.className = 'btn-ghost btn-xs';
+            todayBtn.textContent = 'Today';
+            todayBtn.addEventListener('click', () => {
+                onSelect(todayKey);
+                closeDatePopover();
+            });
+            footer.appendChild(todayBtn);
+
+            const renderPopoverMonth = () => {
+                titleEl.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+                const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+                const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+                const frag = document.createDocumentFragment();
+
+                for (let i = 0; i < firstDay; i++) {
+                    const pad = document.createElement('span');
+                    pad.className = 'cdp-empty';
+                    frag.appendChild(pad);
+                }
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dk = root.MVHSSchedule.formatDateKey(new Date(viewYear, viewMonth, d, 12, 0, 0));
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cdp-day';
+                    btn.textContent = String(d);
+                    if (dk === todayKey) btn.classList.add('is-today');
+                    if (dk === currentDateKey) btn.classList.add('is-selected');
+                    btn.addEventListener('click', () => {
+                        onSelect(dk);
+                        closeDatePopover();
+                    });
+                    frag.appendChild(btn);
+                }
+                grid.replaceChildren(frag);
+            };
+
+            prevBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                viewMonth--;
+                if (viewMonth < 0) {
+                    viewMonth = 11;
+                    viewYear--;
+                }
+                renderPopoverMonth();
+            });
+            nextBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                viewMonth++;
+                if (viewMonth > 11) {
+                    viewMonth = 0;
+                    viewYear++;
+                }
+                renderPopoverMonth();
+            });
+
+            popover.appendChild(header);
+            popover.appendChild(weekdaysRow);
+            popover.appendChild(grid);
+            popover.appendChild(footer);
+            renderPopoverMonth();
+
+            document.body.appendChild(popover);
+            triggerBtn.setAttribute('aria-expanded', 'true');
+
+            const positionPopover = () => {
+                const rect = triggerBtn.getBoundingClientRect();
+                const popRect = popover.getBoundingClientRect();
+                const margin = 8;
+                let left = rect.left;
+                if (left + popRect.width > window.innerWidth - margin) {
+                    left = Math.max(margin, window.innerWidth - popRect.width - margin);
+                }
+                let top = rect.bottom + 6;
+                if (top + popRect.height > window.innerHeight - margin && rect.top - popRect.height - 6 > margin) {
+                    top = rect.top - popRect.height - 6;
+                }
+                popover.style.left = `${Math.round(left)}px`;
+                popover.style.top = `${Math.round(top)}px`;
+            };
+            positionPopover();
+
+            const onDocPointerDown = (e) => {
+                if (!popover.contains(e.target) && !triggerBtn.contains(e.target)) {
+                    closeDatePopover();
+                }
+            };
+            const onDocKeyDown = (e) => {
+                if (e.key === 'Escape') {
+                    closeDatePopover();
+                    triggerBtn.focus();
+                }
+            };
+            const onScrollOrResize = () => closeDatePopover();
+
+            setTimeout(() => {
+                document.addEventListener('pointerdown', onDocPointerDown);
+                document.addEventListener('keydown', onDocKeyDown);
+                window.addEventListener('resize', onScrollOrResize);
+            }, 0);
+
+            activeDatePopover = {
+                trigger: triggerBtn,
+                el: popover,
+                cleanup: () => {
+                    document.removeEventListener('pointerdown', onDocPointerDown);
+                    document.removeEventListener('keydown', onDocKeyDown);
+                    window.removeEventListener('resize', onScrollOrResize);
+                }
+            };
+        }
+
         function renderCalendarSelectionPanel() {
             const dates = enumerateDateRange(state.rangeStart, state.rangeEnd);
             if (calRangeStartInput) calRangeStartInput.value = state.rangeStart || '';
             if (calRangeEndInput) calRangeEndInput.value = state.rangeEnd || state.rangeStart || '';
+            if (calRangeStartBtn) {
+                const valEl = calRangeStartBtn.querySelector('.custom-date-value');
+                if (valEl) valEl.textContent = formatDateDisplay(state.rangeStart);
+            }
+            if (calRangeEndBtn) {
+                const valEl = calRangeEndBtn.querySelector('.custom-date-value');
+                if (valEl) valEl.textContent = formatDateDisplay(state.rangeEnd || state.rangeStart);
+            }
 
             if (calSelectionLabel) {
                 if (dates.length === 0) {
@@ -595,19 +799,29 @@
                 renderCalendar();
             });
         }
-        if (calRangeStartInput) {
-            calRangeStartInput.addEventListener('change', () => {
-                state.rangeStart = calRangeStartInput.value;
-                if (!state.rangeEnd || state.rangeEnd < state.rangeStart) {
-                    state.rangeEnd = state.rangeStart;
-                }
-                renderCalendar();
+        if (calRangeStartBtn) {
+            calRangeStartBtn.addEventListener('click', () => {
+                openDatePopover(calRangeStartBtn, state.rangeStart, (pickedKey) => {
+                    state.rangeStart = pickedKey;
+                    if (!state.rangeEnd || state.rangeEnd < state.rangeStart) {
+                        state.rangeEnd = state.rangeStart;
+                    }
+                    const d = new Date(`${pickedKey}T12:00:00`);
+                    state.calYear = d.getFullYear();
+                    state.calMonth = d.getMonth();
+                    renderCalendar();
+                });
             });
         }
-        if (calRangeEndInput) {
-            calRangeEndInput.addEventListener('change', () => {
-                state.rangeEnd = calRangeEndInput.value;
-                renderCalendar();
+        if (calRangeEndBtn) {
+            calRangeEndBtn.addEventListener('click', () => {
+                openDatePopover(calRangeEndBtn, state.rangeEnd || state.rangeStart, (pickedKey) => {
+                    state.rangeEnd = pickedKey;
+                    if (state.rangeStart && state.rangeEnd < state.rangeStart) {
+                        state.rangeStart = state.rangeEnd;
+                    }
+                    renderCalendar();
+                });
             });
         }
 
@@ -835,12 +1049,22 @@
             });
         }
 
+        if (discardBtn) {
+            discardBtn.addEventListener('click', () => {
+                state.draftConfig = clone(state.savedConfig);
+                state.editingCustomDateKey = null;
+                setDirty(false);
+                renderAll();
+                notify('Discarded unsaved schedule changes.');
+            });
+        }
+
         if (resetDefaultsBtn) {
             resetDefaultsBtn.addEventListener('click', () => {
                 if (!confirm('Reset draft schedules to built-in MVHS defaults? (Click Publish Schedules to push live)')) return;
                 state.draftConfig = root.MVHSSchedule.getDefaultScheduleConfig();
                 state.editingCustomDateKey = null;
-                state.activePresetId = '1-4-day';
+                state.activePresetId = 'odd-day';
                 setDirty(true);
                 renderAll();
                 notify('Draft reset to MVHS defaults.');
