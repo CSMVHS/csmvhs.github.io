@@ -453,6 +453,11 @@
                 if (prev && state.draftConfig.presets[prev]) {
                     calAssignSelect.value = prev;
                 }
+                if (calAssignSelect._updateCustomSelect) {
+                    calAssignSelect._updateCustomSelect();
+                } else if (typeof root.enhanceAllCustomUi === 'function' && calAssignSelect.parentElement) {
+                    root.enhanceAllCustomUi(calAssignSelect.parentElement);
+                }
             }
         }
 
@@ -470,9 +475,12 @@
                 label.textContent = WEEKDAY_NAMES[d];
                 label.setAttribute('for', `weekly-default-${key}`);
 
+                const wrapper = document.createElement('div');
+                wrapper.className = 'custom-select-wrapper';
+
                 const select = document.createElement('select');
                 select.id = `weekly-default-${key}`;
-                select.className = 'sched-native-select';
+                select.className = 'custom-select';
                 presets.forEach(p => {
                     const opt = document.createElement('option');
                     opt.value = p.id;
@@ -488,12 +496,16 @@
                     updateTodayHeaderPill();
                 });
 
+                wrapper.appendChild(select);
                 row.appendChild(label);
-                row.appendChild(select);
+                row.appendChild(wrapper);
                 frag.appendChild(row);
             }
 
             weeklyDefaultsGrid.replaceChildren(frag);
+            if (typeof root.enhanceAllCustomUi === 'function') {
+                root.enhanceAllCustomUi(weeklyDefaultsGrid);
+            }
         }
 
         function renderPresetTabs() {
@@ -601,6 +613,9 @@
             });
 
             container.replaceChildren(frag);
+            if (typeof root.enhanceAllCustomUi === 'function') {
+                root.enhanceAllCustomUi(container);
+            }
         }
 
         function renderEditor() {

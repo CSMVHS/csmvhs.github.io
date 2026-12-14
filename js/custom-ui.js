@@ -342,14 +342,20 @@
                     item.setAttribute('aria-selected', 'false');
                 }
 
-                item.innerHTML = `
-                    <span class="option-text">${opt.textContent}</span>
-                    <span class="option-check">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
-                    </span>
+                const textSpan = document.createElement('span');
+                textSpan.className = 'option-text';
+                textSpan.textContent = opt.textContent;
+
+                const checkSpan = document.createElement('span');
+                checkSpan.className = 'option-check';
+                checkSpan.innerHTML = `
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
                 `;
+
+                item.appendChild(textSpan);
+                item.appendChild(checkSpan);
 
                 item.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -372,6 +378,8 @@
             const currentOpt = Array.from(selectEl.options).find(o => o.value === currentVal) || selectEl.options[0];
             if (currentOpt) {
                 labelSpan.textContent = currentOpt.textContent;
+            } else {
+                labelSpan.textContent = '';
             }
             menu.querySelectorAll('.custom-dropdown-option').forEach(item => {
                 if (item.dataset.value === currentVal) {
@@ -422,28 +430,315 @@
             toggleMenu();
         });
 
-        document.addEventListener('click', (e) => {
-            if (!container.contains(e.target)) {
-                closeMenu();
-            }
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && container.classList.contains('open')) {
-                closeMenu();
-            }
-        });
-
         renderOptions();
         syncFromNative();
     }
 
+    let globalDropdownListenersBound = false;
+    function ensureGlobalDropdownListeners() {
+        if (globalDropdownListenersBound) return;
+        globalDropdownListenersBound = true;
+
+        document.addEventListener('click', (e) => {
+            document.querySelectorAll('.custom-dropdown-container.open').forEach(container => {
+                if (!container.contains(e.target)) {
+                    container.classList.remove('open');
+                    const t = container.querySelector('.custom-dropdown-trigger');
+                    if (t) t.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.custom-dropdown-container.open').forEach(container => {
+                    container.classList.remove('open');
+                    const t = container.querySelector('.custom-dropdown-trigger');
+                    if (t) t.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+    }
+
+    /* Custom Time Picker Component */
+    let activeTimePopover = null;
+
+    function closeActiveTimePopover() {
+        if (!activeTimePopover) return;
+        if (activeTimePopover.trigger) {
+            activeTimePopover.trigger.setAttribute('aria-expanded', 'false');
+            activeTimePopover.trigger.classList.remove('open');
+        }
+        if (activeTimePopover.el && activeTimePopover.el.parentNode) {
+            activeTimePopover.el.parentNode.removeChild(activeTimePopover.el);
+        }
+        if (activeTimePopover.cleanup) {
+            activeTimePopover.cleanup();
+        }
+        activeTimePopover = null;
+    }
+
+    function parse24HourTime(val) {
+        if (!val || typeof val !== 'string') return null;
+        const m = val.trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return null;
+        const h24 = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        if (h24 < 0 || h24 > 23 || min < 0 || min > 59) return null;
+        const ampm = h24 >= 12 ? 'PM' : 'AM';
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+        return { h24, h12, min, ampm };
+    }
+
+    function to24HourTime(h12, min, ampm) {
+        let h24 = h12 % 12;
+        if (ampm === 'PM') h24 += 12;
+        return `${String(h24).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+
+    function formatTimeDisplay(val) {
+        const parsed = parse24HourTime(val);
+        if (!parsed) return '--:-- --';
+        return `${String(parsed.h12).padStart(2, '0')}:${String(parsed.min).padStart(2, '0')} ${parsed.ampm}`;
+    }
+
+    function setupCustomTimePicker(timeInput) {
+        if (!timeInput || timeInput.classList.contains('no-custom-time')) return;
+        if (timeInput.dataset.customTimeInitialized) {
+            if (timeInput._updateCustomTime) timeInput._updateCustomTime();
+            return;
+        }
+        timeInput.dataset.customTimeInitialized = 'true';
+        timeInput.style.display = 'none';
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'custom-time-trigger';
+        if (timeInput.classList.contains('period-time-input')) {
+            trigger.classList.add('period-time-trigger');
+        }
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (timeInput.getAttribute('aria-label')) {
+            trigger.setAttribute('aria-label', timeInput.getAttribute('aria-label'));
+        }
+
+        const valueSpan = document.createElement('span');
+        valueSpan.className = 'custom-time-value';
+
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'custom-time-icon';
+        iconSpan.innerHTML = `
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+        `;
+
+        trigger.appendChild(valueSpan);
+        trigger.appendChild(iconSpan);
+        timeInput.parentNode.insertBefore(trigger, timeInput.nextSibling);
+
+        const syncFromNative = () => {
+            valueSpan.textContent = formatTimeDisplay(timeInput.value);
+        };
+        timeInput._updateCustomTime = syncFromNative;
+        timeInput.addEventListener('change', syncFromNative);
+        timeInput.addEventListener('input', syncFromNative);
+        syncFromNative();
+
+        const openPopover = () => {
+            if (activeTimePopover && activeTimePopover.trigger === trigger) {
+                closeActiveTimePopover();
+                return;
+            }
+            closeActiveTimePopover();
+
+            const initial = parse24HourTime(timeInput.value) || { h12: 8, min: 0, ampm: 'AM' };
+            let selH12 = initial.h12;
+            let selMin = initial.min;
+            let selAmpm = initial.ampm;
+
+            const popover = document.createElement('div');
+            popover.className = 'custom-time-popover';
+            popover.setAttribute('role', 'dialog');
+            popover.setAttribute('aria-label', 'Choose time');
+
+            const cols = document.createElement('div');
+            cols.className = 'ctp-columns';
+
+            const hourCol = document.createElement('div');
+            hourCol.className = 'ctp-col';
+            const minCol = document.createElement('div');
+            minCol.className = 'ctp-col';
+            const ampmCol = document.createElement('div');
+            ampmCol.className = 'ctp-col ctp-col-ampm';
+
+            const commitTime = () => {
+                const nextVal = to24HourTime(selH12, selMin, selAmpm);
+                if (timeInput.value !== nextVal) {
+                    timeInput.value = nextVal;
+                    timeInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    timeInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                syncFromNative();
+            };
+
+            const hourOrder = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+            const updateActiveButtons = () => {
+                hourCol.querySelectorAll('.ctp-opt').forEach(b => {
+                    b.classList.toggle('is-selected', parseInt(b.dataset.val, 10) === selH12);
+                });
+                minCol.querySelectorAll('.ctp-opt').forEach(b => {
+                    b.classList.toggle('is-selected', parseInt(b.dataset.val, 10) === selMin);
+                });
+                ampmCol.querySelectorAll('.ctp-opt').forEach(b => {
+                    b.classList.toggle('is-selected', b.dataset.val === selAmpm);
+                });
+            };
+
+            hourOrder.forEach(h => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ctp-opt';
+                btn.dataset.val = String(h);
+                btn.textContent = String(h).padStart(2, '0');
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selH12 = h;
+                    updateActiveButtons();
+                    commitTime();
+                });
+                hourCol.appendChild(btn);
+            });
+
+            for (let m = 0; m < 60; m++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ctp-opt';
+                if (m % 5 === 0) btn.classList.add('is-step');
+                btn.dataset.val = String(m);
+                btn.textContent = String(m).padStart(2, '0');
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selMin = m;
+                    updateActiveButtons();
+                    commitTime();
+                });
+                minCol.appendChild(btn);
+            }
+
+            ['AM', 'PM'].forEach(p => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ctp-opt';
+                btn.dataset.val = p;
+                btn.textContent = p;
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selAmpm = p;
+                    updateActiveButtons();
+                    commitTime();
+                });
+                ampmCol.appendChild(btn);
+            });
+
+            cols.appendChild(hourCol);
+            cols.appendChild(minCol);
+            cols.appendChild(ampmCol);
+
+            const footer = document.createElement('div');
+            footer.className = 'ctp-footer';
+            const doneBtn = document.createElement('button');
+            doneBtn.type = 'button';
+            doneBtn.className = 'btn-primary btn-xs ctp-done-btn';
+            doneBtn.textContent = 'Done';
+            doneBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                commitTime();
+                closeActiveTimePopover();
+            });
+            footer.appendChild(doneBtn);
+
+            popover.appendChild(cols);
+            popover.appendChild(footer);
+            updateActiveButtons();
+
+            document.body.appendChild(popover);
+            trigger.setAttribute('aria-expanded', 'true');
+            trigger.classList.add('open');
+
+            const positionPopover = () => {
+                const rect = trigger.getBoundingClientRect();
+                const popRect = popover.getBoundingClientRect();
+                const margin = 8;
+                let left = rect.left;
+                if (left + popRect.width > window.innerWidth - margin) {
+                    left = Math.max(margin, window.innerWidth - popRect.width - margin);
+                }
+                let top = rect.bottom + 6;
+                if (top + popRect.height > window.innerHeight - margin && rect.top - popRect.height - 6 > margin) {
+                    top = rect.top - popRect.height - 6;
+                }
+                popover.style.left = `${Math.round(left)}px`;
+                popover.style.top = `${Math.round(top)}px`;
+            };
+            positionPopover();
+
+            // Scroll selected hour and minute into view
+            const selHourBtn = hourCol.querySelector('.ctp-opt.is-selected');
+            const selMinBtn = minCol.querySelector('.ctp-opt.is-selected');
+            if (selHourBtn) selHourBtn.scrollIntoView({ block: 'center' });
+            if (selMinBtn) selMinBtn.scrollIntoView({ block: 'center' });
+
+            const onDocPointerDown = (e) => {
+                if (!popover.contains(e.target) && !trigger.contains(e.target)) {
+                    closeActiveTimePopover();
+                }
+            };
+            const onDocKeyDown = (e) => {
+                if (e.key === 'Escape') {
+                    closeActiveTimePopover();
+                    trigger.focus();
+                }
+            };
+            const onResize = () => closeActiveTimePopover();
+
+            setTimeout(() => {
+                document.addEventListener('pointerdown', onDocPointerDown);
+                document.addEventListener('keydown', onDocKeyDown);
+                window.addEventListener('resize', onResize);
+            }, 0);
+
+            activeTimePopover = {
+                trigger,
+                el: popover,
+                cleanup: () => {
+                    document.removeEventListener('pointerdown', onDocPointerDown);
+                    document.removeEventListener('keydown', onDocKeyDown);
+                    window.removeEventListener('resize', onResize);
+                }
+            };
+        };
+
+        trigger.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openPopover();
+        });
+    }
+
     function enhanceAllCustomUi(root = document) {
+        ensureGlobalDropdownListeners();
         const colorInputs = root.querySelectorAll('input[type="color"]');
         colorInputs.forEach(input => setupColorPicker(input));
 
-        const selects = root.querySelectorAll('select.custom-select, .custom-select-wrapper select');
+        const selects = root.querySelectorAll('select:not(.no-custom-select)');
         selects.forEach(select => setupCustomSelect(select));
+
+        const timeInputs = root.querySelectorAll('input[type="time"]:not(.no-custom-time)');
+        timeInputs.forEach(input => setupCustomTimePicker(input));
     }
 
     window.enhanceAllCustomUi = enhanceAllCustomUi;
