@@ -69,7 +69,8 @@
             endH: endParsed.h,
             endM: endParsed.m,
             startSec: startParsed.totalSeconds,
-            endSec: endParsed.totalSeconds
+            endSec: endParsed.totalSeconds,
+            durationSec: endParsed.totalSeconds - startParsed.totalSeconds
         };
     }
 
@@ -96,11 +97,19 @@
     }
 
     function normalizeTracksContainer(tracks) {
-        const arr = toArray(tracks);
-        return [
-            normalizeTrack(arr[0]),
-            normalizeTrack(arr[1])
-        ];
+        if (Array.isArray(tracks)) {
+            return [
+                normalizeTrack(tracks[0]),
+                normalizeTrack(tracks[1])
+            ];
+        }
+        if (tracks && typeof tracks === 'object') {
+            return [
+                normalizeTrack(tracks[0] || tracks['0']),
+                normalizeTrack(tracks[1] || tracks['1'])
+            ];
+        }
+        return [[], []];
     }
 
     function validateScheduleObject(sched) {
@@ -115,10 +124,10 @@
         }
 
         if (!sched.noSchool) {
-            const rawTracks = toArray(sched.tracks);
+            const rawTracks = sched.tracks && typeof sched.tracks === 'object' ? sched.tracks : [];
             [0, 1].forEach(trackIdx => {
                 const label = trackIdx === 0 ? 'Track 1' : 'Track 2';
-                const list = toArray(rawTracks[trackIdx]);
+                const list = toArray(rawTracks[trackIdx] || rawTracks[String(trackIdx)]);
                 const normalized = [];
                 list.forEach((p, idx) => {
                     const rowLabel = `${label} row ${idx + 1}`;
@@ -164,7 +173,7 @@
             '7:00;Good Morning!;7:50,7:50;Period 1;9:25,9:25;Passing Period;9:30,9:30;Period 2;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 3;13:15,13:15;Passing Period;13:20,13:20;Period 4;14:55'
         );
         const oddT2 = parseLegacyScheduleString(
-            '11:05;Period 3;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15'
+            '11:05;Passing Period;11:10,11:10;Period 3;12:45,12:45;B Lunch;13:15'
         );
 
         const evenT1 = parseLegacyScheduleString(
@@ -188,6 +197,22 @@
             '11:05;Period 4;11:50,11:50;Passing Period;11:55,11:55;B Lunch;12:25'
         );
 
+        const finals12T1 = parseLegacyScheduleString(
+            '7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 1;10:15,10:15;Passing Period;10:25,10:25;Period 2;12:00'
+        );
+        const finals67T1 = parseLegacyScheduleString(
+            '7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 6;10:15,10:15;Passing Period;10:25,10:25;Period 7;12:00'
+        );
+        const finals34T1 = parseLegacyScheduleString(
+            '7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 3;10:15,10:15;Passing Period;10:25,10:25;Period 4;12:00'
+        );
+        const finals5T1 = parseLegacyScheduleString(
+            '7:00;Good Morning!;7:50,7:50;Homeroom;8:35,8:35;Passing Period;8:40,8:40;Period 5;10:15,10:15;Passing Period;10:25,10:25;Homeroom;12:00'
+        );
+        const finals5T2 = parseLegacyScheduleString(
+            '10:25;Make Up Finals;12:00'
+        );
+
         return {
             '1-4-day': {
                 id: '1-4-day',
@@ -207,15 +232,6 @@
                 endMessage: '',
                 tracks: [evenT1, evenT2]
             },
-            'late-start-5-7': {
-                id: 'late-start-5-7',
-                name: 'Late Start (5-7)',
-                shortName: 'Late',
-                color: '#b1953a',
-                noSchool: false,
-                endMessage: '',
-                tracks: [lateStartT1, lateStartT2]
-            },
             'friday-plc': {
                 id: 'friday-plc',
                 name: 'Friday PLC (All 1-7)',
@@ -224,6 +240,51 @@
                 noSchool: false,
                 endMessage: '',
                 tracks: [fridayT1, fridayT2]
+            },
+            'late-start-5-7': {
+                id: 'late-start-5-7',
+                name: 'Late Start (5-7)',
+                shortName: 'Late 5-7',
+                color: '#b1953a',
+                noSchool: false,
+                endMessage: '',
+                tracks: [lateStartT1, lateStartT2]
+            },
+            'finals-1-2': {
+                id: 'finals-1-2',
+                name: 'Finals (1 & 2)',
+                shortName: 'Finals 1-2',
+                color: '#f59e0b',
+                noSchool: false,
+                endMessage: '',
+                tracks: [finals12T1, []]
+            },
+            'finals-6-7': {
+                id: 'finals-6-7',
+                name: 'Finals (6 & 7)',
+                shortName: 'Finals 6-7',
+                color: '#f59e0b',
+                noSchool: false,
+                endMessage: '',
+                tracks: [finals67T1, []]
+            },
+            'finals-3-4': {
+                id: 'finals-3-4',
+                name: 'Finals (3 & 4)',
+                shortName: 'Finals 3-4',
+                color: '#f59e0b',
+                noSchool: false,
+                endMessage: '',
+                tracks: [finals34T1, []]
+            },
+            'finals-5-makeup': {
+                id: 'finals-5-makeup',
+                name: 'Finals (5 & Make Up)',
+                shortName: 'Finals 5',
+                color: '#f59e0b',
+                noSchool: false,
+                endMessage: '',
+                tracks: [finals5T1, finals5T2]
             },
             'no-school': {
                 id: 'no-school',
@@ -246,12 +307,28 @@
                 '1': '1-4-day',
                 '2': '5-7-day',
                 '3': '1-4-day',
-                '4': 'late-start-5-7',
+                '4': '5-7-day',
                 '5': 'friday-plc',
                 '6': 'no-school'
             },
             presets: buildDefaultPresets(),
-            dateOverrides: {}
+            dateOverrides: {
+                '2026-12-14': { presetId: 'finals-1-2' },
+                '2026-12-15': { presetId: 'finals-6-7' },
+                '2026-12-16': { presetId: 'finals-3-4' },
+                '2026-12-17': { presetId: 'finals-5-makeup' },
+                '2026-12-18': {
+                    custom: {
+                        id: 'custom-2026-12-18',
+                        name: 'Winter Break',
+                        shortName: 'Break',
+                        color: '#38bdf8',
+                        noSchool: true,
+                        endMessage: 'MVHS Golden Eagles — Have a Great, Relaxing, and Safe Winter Break!',
+                        tracks: [[], []]
+                    }
+                }
+            }
         };
     }
 

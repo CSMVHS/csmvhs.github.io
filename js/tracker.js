@@ -480,7 +480,7 @@
         setScheduleConfig(rawConfig) {
             this.scheduleConfig = rawConfig || null;
             this.loadSchedules();
-            this.updateSchedule(true);
+            this.updateUI(true);
         }
 
         setAutoRefreshConfig(rawConfig) {
@@ -621,7 +621,10 @@
 
             const dayOfWeek = now.getDay();
             const primary = this.schedules[0];
-            if (dayOfWeek === 0 || dayOfWeek === 6 || !primary || primary.length === 0) {
+            const isNoSchool = this.resolvedSchedule
+                ? !!this.resolvedSchedule.noSchool
+                : (dayOfWeek === 0 || dayOfWeek === 6);
+            if (isNoSchool || !primary || primary.length === 0) {
                 if (this.lastState.totalTimeVisible !== false) {
                     this.totalTimeContainer.style.display = 'none';
                     this.lastState.totalTimeVisible = false;
@@ -810,7 +813,9 @@
                         this.triggerRipple(idx);
                     }
 
-                    const totalSec = currentPeriod.durationSec;
+                    const totalSec = currentPeriod.durationSec !== undefined
+                        ? currentPeriod.durationSec
+                        : (currentPeriod.endSec - currentPeriod.startSec);
                     const elapsedSec = currentSecFloat - currentPeriod.startSec;
                     const ratio = totalSec > 0 ? Math.min(1, Math.max(0, elapsedSec / totalSec)) : 0;
                     const percent = ratio * 100;

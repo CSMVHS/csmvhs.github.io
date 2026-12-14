@@ -60,7 +60,7 @@
 
             case 1: // Monday
                 s1 = "7:00;Good Morning!;7:50,7:50;Period 1;9:25,9:25;Passing Period;9:30,9:30;Period 2;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 3;13:15,13:15;Passing Period;13:20,13:20;Period 4;14:55";
-                s2 = "11:05;Period 3;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15";
+                s2 = "11:05;Passing Period;11:10,11:10;Period 3;12:45,12:45;B Lunch;13:15";
                 break;
 
             case 2: // Tuesday
@@ -70,7 +70,7 @@
 
             case 3: // Wednesday
                 s1 = "7:00;Good Morning!;7:50,7:50;Period 1;9:25,9:25;Passing Period;9:30,9:30;Period 2;11:05,11:05;A Lunch;11:35,11:35;Passing Period;11:40,11:40;Period 3;13:15,13:15;Passing Period;13:20,13:20;Period 4;14:55";
-                s2 = "11:05;Period 3;12:40,12:40;Passing Period;12:45,12:45;B Lunch;13:15";
+                s2 = "11:05;Passing Period;11:10,11:10;Period 3;12:45,12:45;B Lunch;13:15";
                 break;
 
             case 4: // Thursday

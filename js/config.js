@@ -8,7 +8,7 @@
         CITY: "Highlands Ranch, CO",
         LAT: 39.522644613,
         LON: -104.965323092,
-        SCHOOL_END_TIME: "14:50",
+        SCHOOL_END_TIME: "14:55",
         APP_VERSION: "4.0",
         AUTHOR_NAME: "Austin Strong",
         FIREBASE: {

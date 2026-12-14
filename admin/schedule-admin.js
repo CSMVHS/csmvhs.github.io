@@ -46,15 +46,17 @@
         if (!root.MVHSSchedule || !db) return;
 
         const now = new Date();
+        const defaultConfig = root.MVHSSchedule.getDefaultScheduleConfig();
         const state = {
-            draftConfig: root.MVHSSchedule.getDefaultScheduleConfig(),
+            savedConfig: clone(defaultConfig),
+            draftConfig: clone(defaultConfig),
             autoRefresh: root.MVHSSchedule.normalizeAutoRefreshConfig(root.MVHSSchedule.DEFAULT_AUTO_REFRESH_CONFIG),
             dirty: false,
             calYear: now.getFullYear(),
             calMonth: now.getMonth(),
             rangeStart: root.MVHSSchedule.formatDateKey(now),
             rangeEnd: root.MVHSSchedule.formatDateKey(now),
-            activePresetId: 'odd-day',
+            activePresetId: '1-4-day',
             editingCustomDateKey: null
         };
 
@@ -425,7 +427,11 @@
                 if (dates.length === 0) {
                     calSelectionLabel.textContent = 'Select a date (Shift+Click for range)';
                 } else if (dates.length === 1) {
-                    calSelectionLabel.textContent = `Selected: ${dates[0]}`;
+                    const resolved = root.MVHSSchedule.resolveScheduleForDate(state.draftConfig, dates[0]);
+                    const tag = (resolved.source === 'override-preset' || resolved.source === 'override-custom')
+                        ? 'Override'
+                        : 'Weekly Default';
+                    calSelectionLabel.textContent = `Selected: ${dates[0]} — ${resolved.name} (${tag})`;
                 } else {
                     calSelectionLabel.textContent = `Selected: ${dates[0]} to ${dates[dates.length - 1]} (${dates.length} days)`;
                 }
@@ -1039,6 +1045,7 @@
                     db.ref('global/scheduleConfig').set(normalized)
                 ]);
                 if (results.some(r => r.status === 'fulfilled')) {
+                    state.savedConfig = clone(normalized);
                     state.draftConfig = normalized;
                     setDirty(false);
                     renderAll();
@@ -1064,7 +1071,7 @@
                 if (!confirm('Reset draft schedules to built-in MVHS defaults? (Click Publish Schedules to push live)')) return;
                 state.draftConfig = root.MVHSSchedule.getDefaultScheduleConfig();
                 state.editingCustomDateKey = null;
-                state.activePresetId = 'odd-day';
+                state.activePresetId = '1-4-day';
                 setDirty(true);
                 renderAll();
                 notify('Draft reset to MVHS defaults.');
@@ -1125,7 +1132,6 @@
 
         // Firebase listeners (dual-path)
         const syncScheduleFromSources = () => {
-            if (state.dirty) return;
             const g = sources.schedGlobal;
             const c = sources.schedConfig;
             let chosen = null;
@@ -1135,8 +1141,12 @@
                 chosen = c || g;
             }
             if (chosen) {
-                state.draftConfig = root.MVHSSchedule.normalizeScheduleConfig(chosen);
-                renderAll();
+                const normalized = root.MVHSSchedule.normalizeScheduleConfig(chosen);
+                state.savedConfig = clone(normalized);
+                if (!state.dirty) {
+                    state.draftConfig = normalized;
+                    renderAll();
+                }
             }
         };
 
@@ -1185,6 +1195,7 @@
             }
         }, () => {});
 
+        root.refreshScheduleAdminView = renderAll;
         renderAll();
     }
 
