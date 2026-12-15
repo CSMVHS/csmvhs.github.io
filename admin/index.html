@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Schedule Tracker Admin</title>
     <link rel="icon" href="https://www.svgrepo.com/show/316531/calendar-link.svg">
-    <link rel="stylesheet" href="admin.css">
     <link rel="stylesheet" href="../css/custom-ui.css">
+    <link rel="stylesheet" href="admin.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -122,7 +122,7 @@
                             <span id="global-theme-status" class="inline-status">Applies to all displays</span>
                         </div>
 
-                        <div class="theme-grid">
+                        <div class="theme-selects-row">
                             <div class="picker-group">
                                 <label for="global-bg-mode">Background Mode</label>
                                 <div class="custom-select-wrapper">
@@ -134,6 +134,30 @@
                                 </div>
                             </div>
 
+                            <div class="picker-group">
+                                <label for="global-bar-style">Bar Animation</label>
+                                <div class="custom-select-wrapper">
+                                    <select id="global-bar-style" class="custom-select">
+                                        <option value="liquid">Liquid</option>
+                                        <option value="glow">Glow</option>
+                                        <option value="pulse">Pulse</option>
+                                        <option value="solid">Solid</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="picker-group">
+                                <label for="global-clock-format">Clock Format</label>
+                                <div class="custom-select-wrapper">
+                                    <select id="global-clock-format" class="custom-select">
+                                        <option value="12">12-Hour</option>
+                                        <option value="24">24-Hour</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="theme-colors-grid">
                             <!-- Solid Color Inputs -->
                             <div id="global-bg-color-group" class="bg-mode-group">
                                 <div class="picker-group">
@@ -192,36 +216,13 @@
                                     <button type="button" class="btn-reset" data-target="input-global-anim-accent" data-default="#ffffff">Reset</button>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="picker-group">
-                                <label for="global-bar-style">Bar Animation</label>
-                                <div class="custom-select-wrapper">
-                                    <select id="global-bar-style" class="custom-select">
-                                        <option value="liquid">Liquid</option>
-                                        <option value="glow">Glow</option>
-                                        <option value="pulse">Pulse</option>
-                                        <option value="solid">Solid</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="picker-group">
-                                <label for="global-clock-format">Clock Format</label>
-                                <div class="custom-select-wrapper">
-                                    <select id="global-clock-format" class="custom-select">
-                                        <option value="12">12-Hour</option>
-                                        <option value="24">24-Hour</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="picker-group theme-apply-cell">
-                                <label class="sr-only" for="save-global-theme-btn">Apply Theme</label>
-                                <button type="button" id="save-global-theme-btn" class="btn-primary btn-sm btn-full">
-                                    <i data-lucide="check-circle-2" class="icon-sm"></i>
-                                    <span>Apply Theme to All</span>
-                                </button>
-                            </div>
+                        <div class="theme-footer">
+                            <button type="button" id="save-global-theme-btn" class="btn-primary btn-sm">
+                                <i data-lucide="check-circle-2" class="icon-sm"></i>
+                                <span>Apply Theme to All</span>
+                            </button>
                         </div>
                     </div>
 
@@ -242,7 +243,7 @@
 
                         <div class="announcement-block">
                             <div class="announcement-meta-row">
-                                <label class="custom-checkbox">
+                                <label class="custom-checkbox custom-toggle">
                                     <input type="checkbox" id="input-announcement-enabled">
                                     <span class="checkbox-box"></span>
                                     <span>Enable Lower-Bar Announcement</span>
@@ -299,8 +300,8 @@
                                 <button type="button" id="clear-search-btn" class="clear-search-btn" style="display: none;" aria-label="Clear search">
                                     <i data-lucide="x" class="icon-xs"></i>
                                 </button>
+                                <span id="device-count" class="search-result-count" title="Matching displays">0</span>
                             </div>
-                            <span id="device-count" class="search-result-count" title="Matching displays">0</span>
                         </div>
                     </div>
 
@@ -314,8 +315,18 @@
                 <!-- Right Pane: Inline Device Inspector -->
                 <section id="control-modal" class="inspector-pane" aria-label="Device Inspector">
                     <div id="inspector-empty" class="inspector-empty-state">
-                        <i data-lucide="monitor" class="icon-lg"></i>
-                        <p>Select a display from the list to inspect and configure</p>
+                        <div class="empty-state-card">
+                            <div class="empty-state-icon">
+                                <i data-lucide="monitor" class="icon-md"></i>
+                            </div>
+                            <h3>No display selected</h3>
+                            <p>Select a display from the list to inspect health metrics, customize theme overrides, or send remote commands.</p>
+                            <div class="empty-state-hints">
+                                <span><kbd>Click</kbd> to inspect</span>
+                                <span class="hint-sep">&middot;</span>
+                                <span><kbd>Esc</kbd> to close</span>
+                            </div>
+                        </div>
                     </div>
 
                     <div id="inspector-content" class="inspector-content" style="display: none;">
@@ -664,7 +675,7 @@
                         <section class="panel-card sched-card" aria-label="Daily Auto Hard Refresh">
                             <div class="sched-card-header">
                                 <h3>Daily Auto Hard Refresh</h3>
-                                <label class="custom-checkbox">
+                                <label class="custom-checkbox custom-toggle">
                                     <input type="checkbox" id="auto-refresh-enabled" checked>
                                     <span class="checkbox-box"></span>
                                     <span>Enabled</span>
@@ -701,21 +712,24 @@
                             </div>
 
                             <div id="preset-selector-bar" class="preset-selector-bar">
-                                <div id="preset-tabs" class="preset-tabs"></div>
-                                <div class="preset-actions">
-                                    <button type="button" id="preset-new-btn" class="btn-ghost btn-xs" title="New Preset">
-                                        <i data-lucide="plus" class="icon-xs"></i>
-                                        <span>New</span>
-                                    </button>
-                                    <button type="button" id="preset-dup-btn" class="btn-ghost btn-xs" title="Duplicate Preset">
-                                        <i data-lucide="copy" class="icon-xs"></i>
-                                        <span>Duplicate</span>
-                                    </button>
-                                    <button type="button" id="preset-del-btn" class="btn-danger-outline btn-xs" title="Delete Preset">
-                                        <i data-lucide="trash-2" class="icon-xs"></i>
-                                        <span>Delete</span>
-                                    </button>
+                                <div class="preset-bar-header">
+                                    <span class="preset-bar-title">Schedule Presets</span>
+                                    <div class="preset-actions">
+                                        <button type="button" id="preset-new-btn" class="btn-ghost btn-xs" title="New Preset">
+                                            <i data-lucide="plus" class="icon-xs"></i>
+                                            <span>New</span>
+                                        </button>
+                                        <button type="button" id="preset-dup-btn" class="btn-ghost btn-xs" title="Duplicate Preset">
+                                            <i data-lucide="copy" class="icon-xs"></i>
+                                            <span>Duplicate</span>
+                                        </button>
+                                        <button type="button" id="preset-del-btn" class="btn-danger-outline btn-xs" title="Delete Preset">
+                                            <i data-lucide="trash-2" class="icon-xs"></i>
+                                            <span>Delete</span>
+                                        </button>
+                                    </div>
                                 </div>
+                                <div id="preset-tabs" class="preset-tabs"></div>
                             </div>
 
                             <div class="sched-meta-grid">
@@ -759,6 +773,13 @@
                                             </button>
                                         </div>
                                     </div>
+                                    <div class="track-cols-header" aria-hidden="true">
+                                        <span>Period Name</span>
+                                        <span>Start</span>
+                                        <span>End</span>
+                                        <span class="col-duration">Duration</span>
+                                        <span></span>
+                                    </div>
                                     <div id="track-0-rows" class="track-rows"></div>
                                 </div>
 
@@ -773,6 +794,13 @@
                                                 <span>Add Period</span>
                                             </button>
                                         </div>
+                                    </div>
+                                    <div class="track-cols-header" aria-hidden="true">
+                                        <span>Period Name</span>
+                                        <span>Start</span>
+                                        <span>End</span>
+                                        <span class="col-duration">Duration</span>
+                                        <span></span>
                                     </div>
                                     <div id="track-1-rows" class="track-rows"></div>
                                 </div>

@@ -570,6 +570,8 @@ function initDashboard() {
                 ? 'Active on lower bar'
                 : (currentGlobalAnnouncement.enabled ? 'Enabled (empty text)' : 'Currently disabled')
         );
+        const annStatusEl = document.getElementById('announcement-status');
+        if (annStatusEl) annStatusEl.classList.toggle('is-live', isLive);
         updateSummaryStats();
     };
 
