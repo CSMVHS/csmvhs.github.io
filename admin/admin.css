@@ -347,7 +347,7 @@ input[type="number"] {
         overflow: hidden;
     }
 
-    .dashboard-container.schedules-active .workspace-shell {
+    .dashboard-container .workspace-shell {
         overflow-y: auto;
         scrollbar-gutter: stable;
     }
